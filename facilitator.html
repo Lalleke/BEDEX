@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Facilitator Dashboard</title>
+    <style>
+        body { font-family: sans-serif; background: #000; color: #fff; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+        .card { background: #111; padding: 20px; border: 1px solid #333; height: 85vh; overflow-y: auto; border-top: 4px solid #86bc25; }
+        .user-row { padding: 15px; border-bottom: 1px solid #222; cursor: pointer; transition: 0.2s; }
+        .user-row:hover { background: #1a1a1a; border-left: 3px solid #86bc25; }
+        .green { color: #86bc25; }
+        .red { color: #ff4d4d; }
+        .badge { background: #333; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; float: right; }
+    </style>
+</head>
+<body>
+    <h1 class="green">Facilitator Control Center</h1>
+    <div class="grid">
+        <div class="card">
+            <h3>Participant Database</h3>
+            <div id="list">Connecting to database...</div>
+        </div>
+        <div class="card" id="details">
+            <h3>Result Deep-Dive</h3>
+            <p>Select a participant to view their product-by-product breakdown.</p>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxo7BVUV65UrsQSoqAr6XMGLwKANhhgawp1m9Ftuk9yLk7DE_dGVfraj2Biq_MyjcDS/exec";
+        let allUsers = [];
+
+        async function load() {
+            try {
+                const resp = await fetch(SCRIPT_URL);
+                allUsers = await resp.json();
+                const list = document.getElementById('list');
+                list.innerHTML = "";
+                allUsers.slice().reverse().forEach((u, i) => {
+                    const actualIndex = allUsers.length - 1 - i;
+                    list.innerHTML += `<div class="user-row" onclick="show(${actualIndex})">
+                        <span class="badge">${u.score} pts</span>
+                        <strong>${u.name}</strong><br>
+                        <small style="color:#888">${u.company} | ${u.role}</small>
+                    </div>`;
+                });
+            } catch(e) { document.getElementById('list').innerText = "Database connection error."; }
+        }
+
+        function show(i) {
+            const u = allUsers[i];
+            let html = `<h2 class="green">${u.name}</h2>
+                        <p><strong>Company:</strong> ${u.company}<br>
+                           <strong>Role:</strong> ${u.role}<br>
+                           <strong>Email:</strong> ${u.email}</p><hr style="border:0; border-top:1px solid #333;">`;
+            
+            if(u.reviewData) {
+                const reviews = JSON.parse(u.reviewData);
+                reviews.forEach(r => {
+                    html += `<div style="margin-bottom:12px; font-size:0.9rem;">
+                        <strong>${r.name}</strong><br>
+                        Result: <span class="${r.correct?'green':'red'}">${r.correct?'CORRECT':'WRONG'}</span> 
+                        <span style="color:#666">(Guess: ${r.yourGuess} | Correct: ${r.actual})</span>
+                    </div>`;
+                });
+            } else {
+                html += "<p>No detailed data saved for this user.</p>";
+            }
+            document.getElementById('details').innerHTML = html;
+        }
+        load();
+        setInterval(load, 30000); // Auto-refresh every 30s
+    </script>
+</body>
+</html>

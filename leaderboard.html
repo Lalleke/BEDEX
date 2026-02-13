@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Top 10 Leaderboard</title>
+    <style>
+        body { font-family: sans-serif; background: #000; color: #fff; text-align: center; padding: 40px; }
+        table { width: 100%; max-width: 500px; margin: 20px auto; border-collapse: collapse; }
+        th { border-bottom: 2px solid #86bc25; color: #86bc25; padding: 10px; }
+        td { padding: 12px; border-bottom: 1px solid #222; }
+        .green { color: #86bc25; font-weight: bold; }
+        .stats-bar { margin-bottom: 20px; color: #aaa; font-size: 0.9rem; border: 1px solid #333; display: inline-block; padding: 5px 15px; border-radius: 20px; }
+        
+        /* Navigation Buttons */
+        .nav-btn { display: inline-block; margin-top: 30px; padding: 15px 30px; background: #86bc25; color: #000; text-decoration: none; font-weight: bold; border-radius: 4px; text-transform: uppercase; }
+        .back-link { display: block; margin-bottom: 20px; color: #86bc25; text-decoration: none; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-link">← Back to Home</a>
+    
+    <h1>🏆 TOP 10 RANKINGS</h1>
+    <div class="stats-bar">Total Participants: <span id="player-count" class="green">0</span></div>
+    
+    <table id="leaderboard">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Participant</th>
+                <th>Company</th>
+                <th>Score</th>
+            </tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+    </table>
+
+    <a href="index.html" class="nav-btn">Play the Challenge</a>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxo7BVUV65UrsQSoqAr6XMGLwKANhhgawp1m9Ftuk9yLk7DE_dGVfraj2Biq_MyjcDS/exec";
+        async function load() {
+            try {
+                const resp = await fetch(SCRIPT_URL);
+                const data = await resp.json();
+                document.getElementById('player-count').innerText = data.length;
+                data.sort((a, b) => b.score - a.score);
+                const body = document.getElementById('leaderboard-body');
+                body.innerHTML = "";
+                data.slice(0, 10).forEach((user, i) => {
+                    const names = user.name.split(" ");
+                    const displayName = names.length > 1 ? `${names[0]} ${names[1].charAt(0)}.` : user.name;
+                    
+                    body.innerHTML += `<tr>
+                        <td>${i+1}</td>
+                        <td>${displayName}</td>
+                        <td>${user.company || '---'}</td>
+                        <td class="green">${user.score}</td>
+                    </tr>`;
+                });
+            } catch(e) { console.error("Database connection failed"); }
+        }
+        load();
+        setInterval(load, 15000);
+    </script>
+</body>
+</html>
